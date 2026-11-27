@@ -25,10 +25,13 @@ class Board {
   overview = $state(false);
   /** Zuletzt in der Übersicht gewählte Spur. */
   selected = $state<string | null>(null);
-  /** Klang aus der Palette, der nicht über einer Steinreihe gezogen wird: Zeiger in Bildschirmpixeln (Board.svelte prüft, ob dort freie Fläche ist). */
+  /** Klang, der nicht über einer Steinreihe schwebt (gewählt im Klangrad, Maus darüber): Zeiger in Bildschirmpixeln (Board.svelte prüft, ob dort freie Fläche ist). */
   aim = $state<{ x: number; y: number } | null>(null);
-  /** Dort losgelassen: Board.svelte legt auf freier Fläche eine neue Spur an und fragt nach ihrer Art. */
-  landed = $state<{ x: number; y: number; item: PaletteItem } | null>(null);
+  /**
+   * Dort losgelassen bzw. geklickt: Board.svelte legt auf freier Fläche eine neue Spur an. Mit `type` gleich von dieser Art,
+   * sonst fragt es nach ihr.
+   */
+  landed = $state<{ x: number; y: number; item: PaletteItem; type?: TrackType } | null>(null);
 
   /** Lage von Spuren, die in der gewählten Szene fehlen: kommen sie zurück, liegen sie wieder dort. */
   private parked = new Map<string, Rect>();

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import CodeView from "./lib/ui/CodeView.svelte";
-  import SoundPalette from "./lib/ui/SoundPalette.svelte";
+  import SoundWheel from "./lib/ui/SoundWheel.svelte";
   import SceneDock from "./lib/ui/SceneDock.svelte";
   import HelpDialog from "./lib/ui/HelpDialog.svelte";
   import PatternDialog from "./lib/ui/PatternDialog.svelte";
@@ -72,7 +72,6 @@
   {/if}
 
   {#if session.view === "ui"}
-    <SoundPalette />
     <!-- Spuren als Rechtecke auf einer Fläche, neue Spuren über die Plus-Knöpfe an ihrem Rand -->
     <Board />
   {:else}
@@ -87,6 +86,7 @@
 <HelpDialog />
 <PatternDialog />
 <EffectPicker />
+<SoundWheel />
 
 <style>
   main {

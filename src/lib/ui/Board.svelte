@@ -446,6 +446,8 @@
       if (!at) return;
       closeAdd();
       stopPlacing();
+      // Aus dem Klangrad: die Art steht schon fest, die Spur gleich da
+      if (l.type) return select(board.add(l.type, at.x, at.y, 1, l.item));
       arriving = { ...at, item: l.item };
     });
   });

@@ -70,22 +70,38 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   Eine Operation beendet die Auswahl, ebenso Tippen ausserhalb der Reihe oder Escape.
   Bei Klammern stehen die drei Klammerarten darunter (wie −/+ bei Klängen); Entfernen löst das Paar auf, Verdoppeln nimmt es samt Inhalt.
   Noten- und Wertsteine zeigen dasselbe Menü über dem Eingabefeld (−/+ bleiben darunter); eine Wahl schliesst das Feld.
-  Klammerpaare gibt es deshalb nicht mehr in den Paletten; eine leere Reihe braucht zuerst einen Stein. **Ersetzen geht nur durch Ziehen:** Ein Stein aus der Palette über der mittleren Hälfte
-  eines Klang- oder rohen Steins ersetzt ihn (Zufall und Wiederholung bleiben). Die äusseren
+  Klammerpaare gibt es deshalb nicht mehr in den Paletten; eine leere Reihe braucht zuerst einen Stein. **Ersetzen geht nur über das Klangrad:** Ein dort gewählter (oder herausgezogener) Klang, auf die mittlere Hälfte
+  eines Klang- oder rohen Steins geklickt bzw. gezogen, ersetzt ihn (Zufall und Wiederholung bleiben). Die äusseren
   Viertel fügen davor/danach ein (`findDropTarget`, `replace`). Steine im Editor verschieben immer nur. Einen Klangdialog gibt es
   nicht mehr; `ui/ValueSheet.svelte` ist nur noch der Dialog für Wertsteine. Ziehen verschiebt (auch zwischen
   Spuren). Kein Doppeltippen und keine Verzögerung mehr; per Tastatur öffnet Enter den Dialog.
-  **Anfügen mit Komma durch Verweilen:** Bleibt ein Klang aus der Palette 600 ms über der Mitte eines Klangsteins (nicht Pause,
+  **Anfügen mit Komma durch Verweilen:** Bleibt ein aus dem Klangrad gezogener Klang 600 ms über der Mitte eines Klangsteins (nicht Pause,
   nicht roher Stein), wird aus «ersetzen» (blau) «anfügen» (grün, `DropTarget.mode = 'stack'`, `DWELL_MS`); so bleiben Einfügen
-  und Ersetzen unverändert. Die Pause aus der Palette fügt nie an.
+  und Ersetzen unverändert. Die Pause fügt nie an.
   Ziehen hört nach dem Drücken am ganzen Fenster zu (nicht über Pointer Capture am Stein), wertet höchstens einmal pro Bild aus
   und bricht bei `Escape`, verlorenem Fokus oder `pointercancel` sauber ab. Vorher konnte der Geisterstein hängen bleiben.
-- **Eine Klangpalette unter der oberen Leiste** (`ui/SoundPalette.svelte`, in `App.svelte`, klebt beim Scrollen, immer offen;
-  das + nach dem Titel öffnet ein Menü mit Aufnehmen und Datei laden): waagrecht scrollbare Zeile mit eigenen
-  Klängen, Pause und den Klängen aus `SOUND_GROUPS` (mit Suche: alle Klänge, auch Drum Machines). Nach oben/unten ziehen legt den Stein in eine
-  Klangreihe (Klangspur oder `.s` einer Notenspur, dort ohne Pause), seitwärts scrollt die Zeile (`canDrag` in `token-gestures.ts`,
-  `touch-action: pan-x`). Antippen legt nichts ab, Steine kommen nur durch Ziehen in eine Spur. Langes Drücken spielt den Klang an (`StrudelEngine.preview`, direkt über Strudels `superdough`,
-  lädt Strudel beim ersten Mal; auf iOS evtl. still, bis einmal getippt wurde, weil der Audiokontext eine Geste braucht). Klangreihen haben kein `+` mehr; Effektreihen behalten es (für Werte gibt es keine Palette).
+- **Klangrad statt fester Palette** (`ui/SoundWheel.svelte`, in `App.svelte`): Unter der oberen Leiste hängt mittig ein kleiner Reiter
+  mit einem Stück des Rads, ohne Beschriftung (`title` «Klang hinzufügen»; unten wäre er mit dem Übersicht-Knopf zusammengestossen). Antippen öffnet einen Dialog
+  von oben: Suchfeld (gleich fokussiert), Aufnehmen und Datei laden, darunter das Rad. Man sieht den oberen Teil eines grossen
+  Kreises (Radius ~85 % der Breite, mindestens 620 px). Das Rad ist ein Ring (innen offen) und ragt unten über den Dialog hinaus
+  (kein `overflow: hidden`). Die Steine stehen wie Text in drei Zeilen (je ein Ring), dicht und jeder so breit wie er ist; alle Zeilen
+  einer Gruppe beginnen an derselben Speiche, dort beginnt auch ihr Titel (SVG-`textPath` im Ring über den Steinen). Die Steine
+  verteilen sich der Reihe nach etwa gleich lang auf die Zeilen (im Winkel gemessen). Gruppen: Pause, eigene Klänge, `SOUND_GROUPS` (mit Suche: alle Klänge, auch Drum Machines, höchstens 80).
+  Seitwärts ziehen, Mausrad und Pfeiltasten drehen es; langes Drücken spielt an (`StrudelEngine.preview`, auf iOS evtl. still, bis
+  einmal getippt wurde). Zwei Wege zum Ablegen:
+  **Wählen, dann klicken:** Antippen oder Enter wählt, der Klang wartet (`session.armed`), der nächste Klick legt ihn ab: auf einer
+  Klangreihe (Klangspur, `.s` einer Notenspur ohne Pause, Sample der Sampler-Spur) über `findDropTarget` (mittlere Hälfte eines
+  Klangsteins ersetzt, sonst davor/danach einfügen), auf freier Fläche entsteht dort gleich eine Klangspur (`board.landed` mit `type`,
+  ohne Wahl der Art). Jeder andere Klick, ein Rechtsklick und Escape verwerfen ihn; der Klick selbst löst sonst nichts aus (abgefangen
+  in der Capture-Phase, das folgende `click` wird geschluckt). Mit der Maus zeigt das Ziel sich schon beim Darüberfahren.
+  **Herausziehen:** Geht die erste Bewegung auf einem Stein eher nach oben/unten, zieht `tokenGestures` ihn heraus (`canDrag` mit
+  `canDragAnyPointer`, auch für die Maus), seitwärts dreht das Rad (gleiche Schwelle und Richtung, so zieht nie beides). Im ersten Bild
+  des Ziehens geht der Dialog zu, damit die Spuren darunter Ziele sind; die Breite des Rads bleibt dabei stehen (sonst fielen die
+  Steine samt Geste aus dem DOM). Ablegen wie beim Klick, dazu Anfügen mit Komma durch Verweilen. Die Lage eines Steins sitzt an
+  einem Rahmen (`.slot`), damit der Geist keine Drehung mitnimmt. **Steine im Rad sind gebogen:** gezeichnet als SVG-Ringstück
+  (`sector`: Aussen- und Innenkante Bögen um die Radmitte, Seiten auf den Speichen, Ecken gerundet; die dunkle Unterkante ist der
+  Streifen an der Innenkante), der Name läuft per `textPath` auf dem Bogen. Das `div` darum ist nur Fläche zum Tippen und Ziehen.
+  Der Geist zeigt eine gerade Fassung (`.flat`), ausserhalb des Rads ist der Stein wieder gerade. Klangreihen haben kein `+`; Effektreihen behalten es.
 - **Darstellung:** Wrap-Layout; passt eine Klang- oder Notenreihe nicht auf eine Zeile, verkleinert `Lane` sie per CSS `zoom` (bis 0,5,
   darunter Umbruch; Wertreihen werden nie verkleinert, sie brechen um). Ein Knopf daneben schaltet pro Reihe auf Originalgrösse (`session.unfit`). Beim Tippen in einen Stein bleibt
   die Reihe verkleinert (zurücksetzen liess sie unter dem Finger springen, das Feld schloss gleich wieder), Feld und Menüs im Stein heben den Zoom auf (ungeprüft im Browser, vor allem Safari).
@@ -148,7 +164,7 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   Ansicht Steine/Code und Hilfe). Ein Klick auf die Leiste (ausser auf Bedienelemente) oder auf ihre untere Kante (Griff) klappt
   darunter die Einstellungen auf (`session.config`): Tempo, Gesamtlautstärke und ein Container für globale Effekte (noch leer, siehe Abschnitt 4).
 - **Arbeitsfläche statt Liste** (`domain/board.ts`, `state/board.svelte.ts`, `ui/Board.svelte`): Spuren sind abgerundete Rechtecke
-  auf einem unendlichen Punkteraster zwischen Palette und Szenen-Leiste. **Keine Scrollleisten** (`overflow: hidden`), eine
+  auf einem unendlichen Punkteraster zwischen oberer Leiste und Szenen-Leiste. **Keine Scrollleisten** (`overflow: hidden`), eine
   Kamera verschiebt und verkleinert die Ebene per `transform` (beim Bearbeiten `cam` in Punkten, in der Übersicht eingepasst);
   zwischen Übersicht und Spur gleitet sie (250 ms). **Desktop:** Mausrad und Trackpad verschieben die Kamera in x und y
   (`wheel`, Shift + Rad waagrecht). Die Kamera bleibt so,
@@ -193,7 +209,7 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   (Annahme): braucht der Inhalt mehr, wächst die Spur weiter. Liegen am Ziel Spuren, rücken sie nach unten. Art wählen (Klang, Noten, MIDI, Sampler).
   **Doppelklick auf freie Fläche** (Übersicht und Bearbeiten): darunter erscheint gleich die Wahl der Art, die neue Spur
   (eine Punktreihe hoch, Breite `MIN_WIDTH`) liegt mit der oberen linken Ecke am Punkt unter dem Zeiger, ohne Aufziehen
-  (gleicher Weg wie ein Klang aus der Palette, nur leer).
+  (gleicher Weg wie früher ein gezogener Klang, nur leer).
   **Übersicht** (Knopf über der Szenen-Leiste, rechts): zwei Stufen, 1:1 oder alles passt mit Rand hinein (nur verkleinern).
   In der Übersicht ist der Inhalt der Spuren nicht bedienbar; Antippen wählt eine Spur und rückt sie in den Blick
   (oberer Rand oben am Bildschirm; waagrecht in der Mitte, ist sie breiter als der Bildschirm, ihre ersten `MIN_WIDTH` Punkte), Ziehen verschiebt sie.
@@ -333,8 +349,8 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   Oktave nur wenn nicht 3), langes Drücken öffnet das Menü (Entfernen, Verdoppeln, Auswählen). Klangsteine bearbeiten sich genauso: Tippen öffnet ein Feld für den Namen
   (`isSoundName`: ein Wort, auch unbekannte Namen, wahlweise mit Variante `bd:3`, keine Pause;
   ↑/↓ und −/+ zählen die Variante, `stepVariant`: `bd` → `bd:1` …, nicht unter `bd`), langes Drücken öffnet das Menü.
-  Den Klang selbst wechselt man durch Tippen des Namens oder aus der Palette. Wie viele Varianten ein Name hat, wissen wir nicht; Strudel zählt im Kreis.
-  Ohne Wiedergabe spielt Tippen (und ↑/↓) den Stein einmal an (`playback.preview`, wie langes Drücken in der Palette):
+  Den Klang selbst wechselt man durch Tippen des Namens oder aus dem Klangrad. Wie viele Varianten ein Name hat, wissen wir nicht; Strudel zählt im Kreis.
+  Ohne Wiedergabe spielt Tippen (und ↑/↓) den Stein einmal an (`playback.preview`, wie langes Drücken im Klangrad):
   Klänge direkt, auch die Variante (`superdough` mit `n`), Noten mit dem Klang der Spur (`superdough` mit `note`). Nicht bei Pausen, Werten und MIDI-Spuren. Der Klang kommt aus der Klangpalette (ohne Pause);
   Ziehen ersetzt oder fügt ein, Klammern ergeben
   Wechsel (`.s("<sine sawtooth>")`). Ohne Klangstein fehlt `.s()` und Strudel spielt `triangle`. Lautstärke und Orbit wie bei
@@ -358,7 +374,7 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   in ein eigenes Feld `value`). Strudel rechnet mit MIDI-Zahlen (`c3` = 48); `test:strudel` prüft, dass `add` transponiert und
   die Wertsteine im richtigen Zyklus leuchten. Bei Klang- und MIDI-Spuren bleiben sie gespeichert, aber nicht im Code.
 - **Sampler-Spuren** (`Track.type = 'sampler'`, vierte Art, im Menü der Spur und als «+ Sampler-Spur»; `domain/sampler.ts`).
-  Oben eine feste Reihe für das Sample (`Track.sample`, Klangsteine aus der Palette, `<brk amen>` wechselt, Standard `brk`
+  Oben eine feste Reihe für das Sample (`Track.sample`, Klangsteine aus dem Klangrad, `<brk amen>` wechselt, Standard `brk`
   aus Strudels Drumkit), darunter die Art und die Wertsteine der Spur (`Track.tokens`, Inhalt `values`, bedient wie Effektwerte).
   Zwei Arten (`Track.samplerMode`): **slice** teilt das Sample in `Track.slices` gleich lange Abschnitte (1–64, Standard 8),
   die Steine sind Abschnittsnummern: `$x: s("brk").slice(8, "0 3 <1 2>")`; **scrub** nimmt Positionen 0–1:
@@ -422,7 +438,7 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   **Nicht geprüft wird der Inhalt der Listen auf GitHub** (sie hängen am `main`-Zweig und können sich ändern): dafür
   `npm run gen:sounds` erneut laufen lassen. Anlass: Die frühere Liste aus dem Gedächtnis (nach Tidals vollem Dirt-Samples-Ordner)
   enthielt 64 Namen, die Strudel nicht kennt (`juno`, `808`, `bass` …); Strudel lädt von Dirt-Samples nur 9 Ordner.
-  Welche Quellen die Palette ohne Suche zeigt, ist eine Auswahl in `sounds.ts` (`SOUND_GROUPS`): uzu-Drumkit, Synths, Rauschen,
+  Welche Quellen das Klangrad ohne Suche zeigt, ist eine Auswahl in `sounds.ts` (`SOUND_GROUPS`): uzu-Drumkit, Synths, Rauschen,
   Dirt-Samples und Piano, Mridangam, VCSL, ZZFX. Die 683 Drum-Machine-Klänge nur über die Suche.
   Offen: Drum Machines als Wahl (`.bank()`), Soundfonts (`gm_…`, melodisch, noch nicht erfasst), unbekannte Klangnamen markieren.
 - **Szenen** (`domain/scene.ts`, `state/scenes.svelte.ts`, `ui/SceneDock.svelte`): feste Leiste unten, zu Beginn zugeklappt (`session.dock`): dann nur
@@ -464,7 +480,7 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   den ganzen Stapel (`wrapSpan`, `wrapAt`), ein neues Paar mitten im Stapel trennt ihn. Ein Komma direkt nach einer Klammer gilt
   nicht und wird beim nächsten Bearbeiten entfernt. Rückweg aus Text: `[a, b*2?]` mit je einem Klang pro Teil wird ein Stapel,
   alles andere mit Komma (`[a b, c]`, `[a, b]*2`, `<a, b>`) bleibt ein roher Stein. Ganze Stapel lassen sich nicht auf einmal
-  verschieben, Steine im Editor fügen nicht durch Verweilen an (nur aus der Palette).
+  verschieben, Steine im Editor fügen nicht durch Verweilen an (nur aus dem Klangrad).
 - **Bewusst weggelassen:** Euclid `(3,8)`, `,` zwischen Folgen (Polyphonie ganzer Folgen), `n()` ausserhalb relativer Notenspuren (Melodien mit Stufen gehen über `n(…).scale(…)`, siehe Notenspuren).
 
 ## 4. Offene Entscheidungen (für dich)

@@ -300,8 +300,8 @@
                 </p>
               {:else if track.sample.tokens.length === 0}
                 <p class="hint">
-                  Ohne Sample bleibt diese Spur stumm. Zieh einen Klang aus der
-                  Palette hierher.
+                  Ohne Sample bleibt diese Spur stumm. Wähl über «Klang
+                  hinzufügen» einen Klang und tippe hier.
                 </p>
               {/if}
             </div>

@@ -1,4 +1,4 @@
-import type { RowKind } from './project.svelte.ts';
+import type { PaletteItem, RowKind } from './project.svelte.ts';
 import type { StatusMessage } from '../audio/engine.ts';
 
 export interface SheetTarget {
@@ -49,6 +49,13 @@ class Session {
   dock = $state(false);
   /** Erklärungsdialog offen. */
   help = $state(false);
+  /** Klangrad (`SoundWheel`) offen: Klänge suchen und einen wählen. */
+  wheel = $state(false);
+  /**
+   * Im Klangrad gewählter Klang, der auf seinen Platz wartet: der nächste Klick legt ihn ab (in eine Klangreihe, auf freier
+   * Fläche als neue Klangspur). Jeder andere Klick und Escape verwerfen ihn.
+   */
+  armed = $state<PaletteItem | null>(null);
   /** Liste der gespeicherten Patterns (Laden, Löschen) offen. */
   patterns = $state(false);
   /**

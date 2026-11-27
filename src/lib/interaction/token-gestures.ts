@@ -32,6 +32,8 @@ export interface TokenGestureOptions {
    * Gilt nur für Touch: Mit Maus oder Stift scrollt der Browser beim Ziehen nicht, dort zieht jede Richtung.
    */
   canDrag?(dx: number, dy: number): boolean;
+  /** `canDrag` gilt auch für Maus und Stift (dort scrollt sonst nichts, z. B. weil ein Rad selbst dreht). */
+  canDragAnyPointer?: boolean;
   /** false: gar kein Ziehen, bei jedem Zeiger (Bewegung bricht die Geste ab). Fehlt es, darf gezogen werden. */
   drags?(): boolean;
   /** Darf über der Mitte eines Klangsteins ersetzen (Steine aus der Palette). Sonst wird immer eingefügt. */
@@ -150,7 +152,8 @@ export function tokenGestures(get: () => TokenGestureOptions): Attachment<HTMLEl
         release();
         return false;
       }
-      if (e.pointerType === 'touch' && get().canDrag?.(e.clientX - sx, e.clientY - sy) === false) {
+      const o = get();
+      if ((e.pointerType === 'touch' || o.canDragAnyPointer) && o.canDrag?.(e.clientX - sx, e.clientY - sy) === false) {
         // Der Browser scrollt, die Geste gibt auf
         release();
         return false;
