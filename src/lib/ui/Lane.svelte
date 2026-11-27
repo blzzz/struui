@@ -12,7 +12,7 @@
 
   /**
    * Eine Steinreihe: die Klänge einer Spur oder die Werte eines Effekts (`value`).
-   * Klänge kommen aus dem Klangrad (wählen und antippen oder herausziehen), Werte und Noten über das + am Ende (hängt einen Stein an und öffnet sein Feld).
+   * Klänge kommen aus dem Klangrad (doppelklicken und antippen oder herausziehen), Werte und Noten über das + am Ende (hängt einen Stein an und öffnet sein Feld).
    *
    * Passt eine Klang- oder Notenreihe nicht auf eine Zeile, wird sie verkleinert (`fit.ts`, bis `MIN_FIT`, darunter bricht sie wieder um).
    * Daneben erscheint dann ein Knopf für die Originalgrösse (`session.unfit`), dort einer zum Verkleinern.
@@ -227,7 +227,7 @@
             >+</button
           >
         {:else}
-          Über «Klang hinzufügen» einen Klang wählen und hier antippen oder hierher ziehen
+          Klang im Klangrad (oben) doppelklicken und hier antippen, oder hierher ziehen
         {/if}
       </div>
     {/if}

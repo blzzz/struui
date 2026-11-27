@@ -86,10 +86,11 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
   Kreises (Radius ~85 % der Breite, mindestens 620 px). Das Rad ist ein Ring (innen offen) und ragt unten über den Dialog hinaus
   (kein `overflow: hidden`). Die Steine stehen wie Text in drei Zeilen (je ein Ring), dicht und jeder so breit wie er ist; alle Zeilen
   einer Gruppe beginnen an derselben Speiche, dort beginnt auch ihr Titel (SVG-`textPath` im Ring über den Steinen). Die Steine
-  verteilen sich der Reihe nach etwa gleich lang auf die Zeilen (im Winkel gemessen). Gruppen: Pause, eigene Klänge, `SOUND_GROUPS` (mit Suche: alle Klänge, auch Drum Machines, höchstens 80).
-  Seitwärts ziehen, Mausrad und Pfeiltasten drehen es; langes Drücken spielt an (`StrudelEngine.preview`, auf iOS evtl. still, bis
-  einmal getippt wurde). Zwei Wege zum Ablegen:
-  **Wählen, dann klicken:** Antippen oder Enter wählt, der Klang wartet (`session.armed`), der nächste Klick legt ihn ab: auf einer
+  verteilen sich der Reihe nach etwa gleich lang auf die Zeilen (im Winkel gemessen). Gruppen: Pause, eigene Klänge, `SOUND_GROUPS` (mit Suche: alle Klänge, auch Drum Machines, höchstens 80, jeweils unter der Gruppe, wo sie zuhause sind: `searchSounds` und `SOUND_HOMES` in `sounds.ts`; Quellen ohne Gruppe der Palette mit ihrer Kennung als Titel).
+  Seitwärts ziehen, Mausrad und Pfeiltasten drehen es; Klicken spielt einen Stein an (`StrudelEngine.preview`, auf iOS evtl. still,
+  bis einmal getippt wurde). Zwei Wege zum Ablegen:
+  **Kopieren, dann klicken:** Doppelklick (zweiter Klick auf denselben Stein innerhalb von 300 ms; der erste spielt schon an,
+  ohne zu warten) oder Enter im Suchfeld «kopiert» den Klang, er wartet (`session.armed`), der nächste Klick legt ihn ab: auf einer
   Klangreihe (Klangspur, `.s` einer Notenspur ohne Pause, Sample der Sampler-Spur) über `findDropTarget` (mittlere Hälfte eines
   Klangsteins ersetzt, sonst davor/danach einfügen), auf freier Fläche entsteht dort gleich eine Klangspur (`board.landed` mit `type`,
   ohne Wahl der Art). Jeder andere Klick, ein Rechtsklick und Escape verwerfen ihn; der Klick selbst löst sonst nichts aus (abgefangen
@@ -434,12 +435,16 @@ dafür ohne Ladeanzeige geladen. Synths, Soundfonts (`gm_…`) und eigene Aufnah
 - **Klangliste aus Strudels Quellen** (`npm run gen:sounds`, `scripts/strudel-sounds.mjs`, `domain/sounds.generated.ts`).
   Das Skript liest die Adressen der Sample-Listen aus dem Prebake von `@strudel/repl` und lädt sie (braucht Netz), dazu Synths,
   Rauschen und ZZFX aus dem Quelltext von superdough. Nur `user`, `one`, `bus`, `bytebeat` sind ausgefiltert (klingen allein nicht).
-  Der Test prüft ohne Netz, dass Adressen und Synths zum installierten Strudel passen und jeder Klang der Palette bekannt ist.
+  Dazu die Soundfonts (General MIDI, 125 Namen wie `gm_piano`, `gm_pad_warm`): die Schlüssel von `@strudel/soundfonts/gm.mjs`,
+  die der Prebake mit `registerSoundfonts()` anmeldet (ohne Netz). Sie fehlten bis Ende November 2026: Strudel bot sie an, die
+  Liste kannte sie nicht.
+  Der Test prüft ohne Netz, dass Adressen, Synths und Soundfonts zum installierten Strudel passen, dass der Prebake die Soundfonts
+  noch anmeldet und jeder Klang der Palette bekannt ist.
   **Nicht geprüft wird der Inhalt der Listen auf GitHub** (sie hängen am `main`-Zweig und können sich ändern): dafür
   `npm run gen:sounds` erneut laufen lassen. Anlass: Die frühere Liste aus dem Gedächtnis (nach Tidals vollem Dirt-Samples-Ordner)
   enthielt 64 Namen, die Strudel nicht kennt (`juno`, `808`, `bass` …); Strudel lädt von Dirt-Samples nur 9 Ordner.
   Welche Quellen das Klangrad ohne Suche zeigt, ist eine Auswahl in `sounds.ts` (`SOUND_GROUPS`): uzu-Drumkit, Synths, Rauschen,
-  Dirt-Samples und Piano, Mridangam, VCSL, ZZFX. Die 683 Drum-Machine-Klänge nur über die Suche.
+  Dirt-Samples und Piano, Mridangam, VCSL, ZZFX. Die 683 Drum-Machine-Klänge und die Soundfonts nur über die Suche.
   Offen: Drum Machines als Wahl (`.bank()`), Soundfonts (`gm_…`, melodisch, noch nicht erfasst), unbekannte Klangnamen markieren.
 - **Szenen** (`domain/scene.ts`, `state/scenes.svelte.ts`, `ui/SceneDock.svelte`): feste Leiste unten, zu Beginn zugeklappt (`session.dock`): dann nur
   die gewählte Szene in einer Zeile, Rückgängig und Übernehmen. Die Kante oben (`ui/EdgeToggle.svelte`, dieselbe wie unter der

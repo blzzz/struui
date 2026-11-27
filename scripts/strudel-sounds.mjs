@@ -2,11 +2,13 @@
 // Aufruf: npm run gen:sounds (braucht Netz, schreibt src/lib/domain/sounds.generated.ts).
 // - Samples: die Adressen stehen im Prebake von `@strudel/repl` (`samples(`${ds}/Dirt-Samples.json`)` …), die Listen werden geladen.
 // - Synths, Rauschen, ZZFX: aus dem Quelltext von superdough (ohne Netz).
+// - Soundfonts (General MIDI, `gm_piano`, `gm_pad_warm` …): aus `@strudel/soundfonts/gm.mjs`, die der Prebake mit
+//   `registerSoundfonts()` anmeldet (ohne Netz).
 // Der Test `sounds.test.ts` prüft ohne Netz, dass Adressen und Synths noch zum installierten Strudel passen.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const PREBAKE = join(root, 'node_modules/@strudel/repl/prebake.mjs');
@@ -39,6 +41,24 @@ export function sourceId(url) {
   const parts = new URL(url).pathname.split('/').filter(Boolean);
   const file = parts.at(-1).replace(/\.json$/, '');
   return file === 'strudel' ? parts[1] : file;
+}
+
+/** `@strudel/soundfonts` ist keine direkte Abhängigkeit (pnpm), deshalb über `@strudel/repl` auflösen. */
+function soundfontsDir() {
+  const repl = realpathSync(join(root, 'node_modules/@strudel/repl'));
+  const entry = createRequire(join(repl, 'package.json')).resolve('@strudel/soundfonts');
+  return dirname(dirname(entry));
+}
+
+/** Meldet der Prebake die Soundfonts noch an? Sonst gibt es die `gm_`-Klänge in Strudel nicht. */
+export function prebakeHasSoundfonts(source = readFileSync(PREBAKE, 'utf8')) {
+  return /^\s*import\('@strudel\/soundfonts'\)\.then\(\(\{ registerSoundfonts \}\) => registerSoundfonts\(\)\)/m.test(source);
+}
+
+/** Soundfonts: die Namen sind die Schlüssel von `gm.mjs` (jeder Name hat mehrere Fonts, die `n` wählt). */
+export async function soundfontSource(dir = soundfontsDir()) {
+  const { default: gm } = await import(pathToFileURL(join(dir, 'gm.mjs')).href);
+  return { id: 'soundfonts', url: null, names: Object.keys(gm) };
 }
 
 /** Synths, Rauschen und ZZFX aus dem Quelltext von superdough. */
@@ -81,7 +101,8 @@ export const SOUND_SOURCES: readonly SoundSource[] = ${JSON.stringify(sources, n
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const sources = [...(await sampleSources()), ...synthSources()];
+  if (!prebakeHasSoundfonts()) throw new Error('Der Prebake meldet die Soundfonts nicht mehr an: Skript anpassen');
+  const sources = [...(await sampleSources()), ...synthSources(), await soundfontSource()];
   writeFileSync(OUTPUT, renderModule(sources));
   for (const s of sources) console.log(`${s.id}: ${s.names.length}`);
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { Attachment } from "svelte/attachments";
-  import { ALL_SOUNDS, SOUND_GROUPS } from "../domain/sounds.ts";
+  import { SOUND_GROUPS, searchSounds } from "../domain/sounds.ts";
   import { PAUSE } from "../domain/types.ts";
   import { findDropTarget, tokenGestures } from "../interaction/token-gestures.ts";
   import type { DropTarget } from "../interaction/token-gestures.ts";
@@ -17,11 +17,11 @@
    * Klänge hinzufügen. Unter der oberen Leiste hängt in der Mitte ein kleiner Reiter mit einem Stück des Klangrads, ohne Beschriftung (nur `title` und `aria-label`).
    * Antippen öffnet den Dialog von oben: Suchfeld (gleich fokussiert), Aufnehmen und Datei laden, darunter das Rad. Vom Rad sieht
    * man nur den oberen Teil eines grossen Kreises; die Steine stehen auf drei Ringen, nach Gruppen geordnet, die Titel laufen auf
-   * dem Bogen (Pause, eigene Klänge, `SOUND_GROUPS`, mit Suche alle Klänge, die Strudel kennt, höchstens `MAX_HITS`).
-   * Seitwärts ziehen, Mausrad und Pfeiltasten drehen es, langes Drücken spielt einen Stein an.
+   * dem Bogen (Pause, eigene Klänge, `SOUND_GROUPS`, mit Suche alle Klänge, die Strudel kennt, unter der Gruppe, wo sie zuhause sind, höchstens `MAX_HITS`).
+   * Seitwärts ziehen, Mausrad und Pfeiltasten drehen es. Klicken spielt einen Stein an.
    *
    * Zwei Wege zum Ablegen:
-   * - Antippen (oder Enter) wählt: der Dialog geht zu, der Klang wartet (`session.armed`), der nächste Klick legt ihn ab. Auf einer
+   * - Doppelklicken (oder Enter im Suchfeld) «kopiert» ihn: der Dialog geht zu, der Klang wartet (`session.armed`), der nächste Klick legt ihn ab. Auf einer
    *   Klangreihe über der Mitte eines Klangsteins ersetzt er ihn, sonst davor bzw. danach einfügen; auf freier Fläche entsteht dort
    *   eine neue Klangspur. Jeder andere Klick und Escape verwerfen ihn; dieser Klick bewirkt sonst nichts. Mit der Maus zeigt das
    *   Ziel sich schon beim Darüberfahren.
@@ -70,12 +70,6 @@
   const fixedGroups = SOUND_GROUPS.map(
     ([label, names]) => [label, names.filter((n) => n !== PAUSE)] as const,
   ).filter(([, names]) => names.length > 0);
-  const grouped = new Set(fixedGroups.flatMap(([, names]) => names));
-  /** Suchreihenfolge: Klänge aus den Gruppen, danach alle übrigen. */
-  const searchable = [
-    ...grouped,
-    ...[...ALL_SOUNDS].filter((n) => !grouped.has(n)).sort(),
-  ];
 
   const searching = $derived(query.trim() !== "");
   /** Gross-/Kleinschreibung egal, Teilstück genügt. */
@@ -93,9 +87,9 @@
     if (own.length > 0)
       out.push({ label: "Eigene Klänge", entries: own.map((n) => sound(n, "own")) });
     if (searching) {
-      const hits = searchable.filter(matches).slice(0, MAX_HITS);
-      if (hits.length > 0)
-        out.push({ label: "Treffer", entries: hits.map((n) => sound(n)) });
+      // Treffer unter der Gruppe, wo sie zuhause sind
+      for (const [label, names] of searchSounds(query, MAX_HITS))
+        out.push({ label, entries: names.map((n) => sound(n)) });
     } else
       for (const [label, names] of fixedGroups)
         out.push({ label, entries: names.map((n) => sound(n)) });
@@ -378,18 +372,31 @@
     else project.insertItem(target.laneId, target.index, item);
   }
 
+  /** Zweiter Klick auf denselben Stein innerhalb dieser Zeit: Doppelklick. */
+  const DOUBLE_MS = 300;
+  /** Letzter Klick auf einen Stein (für den Doppelklick). */
+  let lastTap: { name: string; at: number } | null = null;
+
   /**
-   * Stein im Rad: Antippen wählt (dann legt der nächste Klick ab), langes Drücken spielt an. Nach oben oder unten ziehen holt
-   * ihn heraus: der Dialog geht zu, und er lässt sich wie früher aus der Palette ablegen (auch Verweilen fügt mit Komma an).
+   * Stein im Rad: Klicken spielt ihn sofort an (die Pause nicht). Doppelklicken «kopiert» ihn: der Dialog geht zu, der nächste
+   * Klick legt ihn ab. Den Doppelklick erkennt der Stein selbst, damit der erste Klick nicht auf einen zweiten warten muss
+   * (`immediateTap`). Nach oben oder unten ziehen holt ihn heraus: der Dialog geht zu, und er lässt sich wie früher aus der
+   * Palette ablegen (auch Verweilen fügt mit Komma an).
    */
   function stoneGestures(e: Entry) {
     const item = e.item;
     const pause = e.kind === "pause";
+    const tap = () => {
+      const now = performance.now();
+      const twice = lastTap?.name === item.name && now - lastTap.at < DOUBLE_MS;
+      lastTap = twice ? null : { name: item.name, at: now };
+      if (twice) pickItem(item);
+      else if (!pause) void playback.preview(item.name);
+    };
     return tokenGestures(() => ({
-      onTap: () => pickItem(item),
-      onDoubleTap: () => pickItem(item),
+      onTap: tap,
+      onDoubleTap: tap,
       immediateTap: true,
-      onLongPress: pause ? undefined : () => void playback.preview(item.name),
       replaces: true,
       stacks: !pause,
       canDrag: (dx, dy) => Math.abs(dy) > Math.abs(dx),
@@ -959,6 +966,10 @@
   /* Gerade Fassung, nur im Geist beim Herausziehen */
   .flat {
     display: none;
+  }
+  /* Sonst gewänne `position: relative` von `.stone` gegen den globalen `.ghost` und der Geist läge unten im Seitenfluss */
+  .stone:global(.ghost) {
+    position: fixed;
   }
   .stone:global(.ghost) .bent {
     display: none;
